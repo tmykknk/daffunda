@@ -14,21 +14,21 @@
     "check": "pnpm typecheck && pnpm lint && pnpm dead && pnpm arch && pnpm dry && pnpm guard && pnpm test"
   },
   "dependencies": {
-    "chrono-node": "2.10.2",
-    "hono": "4.13.12",
+    "chrono-node": "2.10.3",
+    "hono": "4.13.18",
     "valibot": "1.5.0"
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.15",
     "@cloudflare/vitest-pool-workers": "0.19.1",
-    "@cloudflare/workers-types": "5.20260730.1",
-    "@types/node": "24.10.0",
-    "@vitest/coverage-istanbul": "4.1.11",
-    "dependency-cruiser": "18.5.0",
-    "jscpd": "5.4.0",
-    "knip": "6.39.0",
+    "@cloudflare/workers-types": "5.20261110.1",
+    "@types/node": "26.6.6",
+    "@vitest/coverage-istanbul": "4.1.12",
+    "dependency-cruiser": "18.7.2",
+    "jscpd": "5.4.3",
+    "knip": "6.45.1",
     "typescript": "6.0.3",
-    "vitest": "4.1.11",
-    "wrangler": "4.116.0"
+    "vitest": "4.1.12",
+    "wrangler": "4.160.1"
   }
 }

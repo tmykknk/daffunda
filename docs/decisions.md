@@ -301,6 +301,25 @@ D-48の取消ボタンは独立タスクI1で実装（D-53）。表示仕様はI
   新しいitem-actions fixtureはpostbackの境界値検証用。既存の買い物一覧期待値は承認されたFlex化に限り更新する。
   実LINEの表示・操作確認とデプロイは人間が実施する。
 
+## 依存更新（D-58）
+
+- D-58 ユーザーの依存更新依頼に基づき、M0以外でpackage.jsonとlockfileを更新する。
+  mise.tomlはユーザーによる変更を保持し、ツールの版は他の設定に重複記載しない。
+  chrono-node、Hono、Workers型、Node型、dependency-cruiser、jscpd、knip、Wranglerを更新する。
+  valibotは既に最新版。新しい直接依存・ビルド許可は追加しない。
+- TypeScript 7.0.2は従来のCompiler API（createSourceFileなど）を提供せず、SQLガードを壊すため、
+  対応する6系最新版6.0.3を維持する。ガードの無効化や不安定APIへの移行は行わない。
+- 後継の@cloudflare/vitest-plugin 1.8.0とVitest/Istanbul 5.1.0を試したが、
+  Miniflare 5.20261110.1-betaの配布型に内部参照・不足依存があり、依存先@cloudflare/configにも
+  Workersのグローバル型参照などの不整合があるため、厳格な型検査が失敗した。
+  D-21/D-23/D-26のWorkersプール・型パッチを維持し、Vitest/Istanbulだけ対応する4系最新版4.1.12へ更新する。
+  旧パッケージは非推奨。後継への移行は配布型の修正を確認して別途行う。
+  公式移行手順: https://developers.cloudflare.com/workers/testing/vitest-integration/migration-guides/migrate-to-vitest-plugin/
+- Biome 2.6.7は新たなMarkdown/YAML整形により既存文書・スキルを含む16件のエラーを出した。
+  文書全体の整形を今回の更新に含めず、2.5.15を維持する。検査設定・閾値・抑制は変更しない。
+- 作業環境の秘密ファイルが既存IDガードに抵触するため、最終検査は追跡ファイルの一時コピーで行う。
+  秘密ファイルの内容は変更・表示・コピーせず、依存ディレクトリだけを共有する。
+
 ## 既知の制約と実機確認（人間）
 
 - DB更新と外部Reply送信は原子的にできない。コミット後のクラッシュやReply失敗では、業務登録は成功しても返信が届かない場合がある。
