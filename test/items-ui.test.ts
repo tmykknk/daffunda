@@ -101,7 +101,7 @@ test.each([0, 1, 5, 6, 11])(
             items: rows.slice(0, 5).map(({ id, name }) => ({ id, name })),
             nextOffset: count > 5 ? 5 : null,
           }
-        : "リストは空です",
+        : "リストは空だニャ",
     );
     if (count > 5) {
       await request([event("item:v1:page:5")]);
@@ -169,12 +169,12 @@ test("買い物Flexは最大長の絵文字を全文表示し、右のボタン�
 test("削除済み行を保持し、同名再登録後の古いボタンは新しい品目を消さない", async () => {
   const old = await add();
   await request([event(`item:v1:remove:${old.id}`)]);
-  expect(reply.mock.calls[0]?.[2]).toBe("削除: テスト品目");
+  expect(reply.mock.calls[0]?.[2]).toBe("削除したニャ: テスト品目");
   expect(await items().list(group)).toEqual([]);
   const current = await add();
   expect(current.id).toBeGreaterThan(old.id);
   await request([event(`item:v1:remove:${old.id}`, "test-old-item")]);
-  expect(reply.mock.calls[1]?.[2]).toBe("すでに削除済みです: テスト品目");
+  expect(reply.mock.calls[1]?.[2]).toBe("もう削除済みだニャ: テスト品目");
   expect((await items().list(group)).map(({ id }) => id)).toEqual([current.id]);
   expect(reply).toHaveBeenCalledTimes(2);
 });
@@ -186,8 +186,8 @@ test("品目の所属を照合し、他所属と存在しないIDは同じ案内
     event("item:v1:remove:999", "test-missing-item"),
   ]);
   expect(reply.mock.calls.map((call) => call[2])).toEqual([
-    "対象の品目が見つかりません",
-    "対象の品目が見つかりません",
+    "その品目は見つからないニャ",
+    "その品目は見つからないニャ",
   ]);
   expect(await items().list(other)).toHaveLength(1);
 });
@@ -202,9 +202,9 @@ test("買い物の同時再送は削除と返信を1回にし、二重タップ�
     request([event(input.postback.data, "test-tap-3")]),
   ]);
   expect(reply.mock.calls.map((call) => call[2])).toEqual([
-    "削除: テスト品目",
-    "すでに削除済みです: テスト品目",
-    "すでに削除済みです: テスト品目",
+    "削除したニャ: テスト品目",
+    "もう削除済みだニャ: テスト品目",
+    "もう削除済みだニャ: テスト品目",
   ]);
 });
 
@@ -219,7 +219,7 @@ test("文字削除とボタン削除が競合しても1件だけ完了する", a
   const results = reply.mock.calls.map((call) => call[2]);
   expect(
     results.filter(
-      (text) => typeof text === "string" && text.startsWith("削除:"),
+      (text) => typeof text === "string" && text.startsWith("削除したニャ:"),
     ),
   ).toHaveLength(1);
 });
@@ -263,7 +263,7 @@ test("買い物のページ再送は返信を重複せず、空ページは一�
   await request([input]);
   expect(reply).toHaveBeenCalledTimes(1);
   expect(reply.mock.calls[0]?.[2]).toBe(
-    "このページの品目はありません。リストで一覧を更新してください",
+    "このページに品目はないニャ。「リスト」で一覧を更新してニャ",
   );
 });
 
@@ -299,7 +299,7 @@ test("買い物一覧を全削除した後の先頭ページは空一覧にな�
   const row = await add();
   await request([event(`item:v1:remove:${row.id}`)]);
   await request([event("item:v1:page:0", "test-empty-page-zero")]);
-  expect(reply.mock.calls[1]?.[2]).toBe("リストは空です");
+  expect(reply.mock.calls[1]?.[2]).toBe("リストは空だニャ");
 });
 
 test("同名の複数行でもボタンは押したIDだけを削除する", async () => {
@@ -322,6 +322,6 @@ test("異なるイベントの同時初回タップは成功と削除済みを�
     request([event(`item:v1:remove:${row.id}`, "test-first-tap-2")]),
   ]);
   expect(reply.mock.calls.map((call) => call[2]).sort()).toEqual(
-    ["削除: テスト品目", "すでに削除済みです: テスト品目"].sort(),
+    ["削除したニャ: テスト品目", "もう削除済みだニャ: テスト品目"].sort(),
   );
 });

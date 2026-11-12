@@ -14,6 +14,6 @@ test("予期しない例外は500に変換し、ログには本文や例外内�
   );
 
   expect(response.status).toBe(500);
-  expect(await response.text()).toBe("処理に失敗しました");
+  expect(await response.text()).toBe("処理に失敗したニャ");
   expect(log).toHaveBeenCalledExactlyOnceWith('{"code":"INTERNAL_ERROR"}');
 });

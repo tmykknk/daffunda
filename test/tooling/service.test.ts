@@ -64,7 +64,7 @@ test("serviceは雑談を無視し、日時エラーはテキストだけ返す"
   const input = { groupId: "C_test_group_1", userId: null, now };
   expect(await handleReply({ ...input, text: "テスト雑談" }, repos)).toBeNull();
   expect(await handleReply({ ...input, text: "/テスト 昨日" }, repos)).toBe(
-    "過去の日時は登録できません",
+    "過去の日時は登録できないニャ",
   );
   expect(unavailable).not.toHaveBeenCalled();
 });
