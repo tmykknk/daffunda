@@ -65,7 +65,12 @@ export const HTTP_STATUS = Object.freeze({
 });
 
 export const REMINDER_ACTION_PREFIX = "reminder:v1:";
-export const LIST_PAGE_SIZE = 5;
+export const LIST_ROWS_PER_BUBBLE = 5;
+// 公式「応答メッセージを送る」「バブル」「カルーセル」。
+export const LINE_MAX_REPLY_MESSAGES = 5;
+export const LINE_MAX_BUBBLE_BYTES = 30_000;
+export const LINE_MAX_CAROUSEL_BYTES = 50_000;
+export const LINE_MAX_CAROUSEL_BUBBLES = 12;
 export const ITEM_ACTION_PREFIX = "item:v1:";
 export const REMINDER_PREVIEW_LENGTH = 300;
 // 公式「ポストバックアクション」「ラベルの仕様（Flex Message）」。

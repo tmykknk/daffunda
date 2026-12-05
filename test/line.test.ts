@@ -117,7 +117,7 @@ test("Pushは空欄・不正UUID・文字数上限をfetch前に拒否する", a
   expect(fetcher).not.toHaveBeenCalled();
 });
 
-test("Flexは5件と最大内部IDを通し、上限・不正値は送信前に拒否する", async () => {
+test("Flexは最大内部IDを通し、上限・不正値は送信前に拒否する", async () => {
   const fetcher = vi.fn<NonNullable<Parameters<typeof createReplyClient>[0]>>(
     async () => ({ ok: true, status: 200 }),
   );
@@ -130,7 +130,7 @@ test("Flexは5件と最大内部IDを通し、上限・不正値は送信前に�
   const list = {
     type: "reminder_list",
     reminders: Array.from({ length: 5 }, () => row),
-    nextOffset: null,
+    offset: 0,
   } satisfies Parameters<typeof reply>[2];
   await reply("test-token", "test-reply", list);
   const body = fetcher.mock.calls[0]?.[1].body;
@@ -143,7 +143,6 @@ test("Flexは5件と最大内部IDを通し、上限・不正値は送信前に�
   fetcher.mockClear();
   for (const reminders of [
     [],
-    Array.from({ length: 6 }, () => row),
     ...[
       { ...row, id: 0 },
       { ...row, id: 1.5 },
@@ -157,9 +156,14 @@ test("Flexは5件と最大内部IDを通し、上限・不正値は送信前に�
     await expect(
       reply("test-token", "test-reply", { ...list, reminders }),
     ).rejects.toThrow("LINE_REPLY_INVALID");
-  for (const nextOffset of [-1, 1.5, Number.MAX_SAFE_INTEGER + 1])
+  for (const offset of [
+    -1,
+    1.5,
+    Number.MAX_SAFE_INTEGER,
+    Number.MAX_SAFE_INTEGER + 1,
+  ])
     await expect(
-      reply("test-token", "test-reply", { ...list, nextOffset }),
+      reply("test-token", "test-reply", { ...list, offset }),
     ).rejects.toThrow("LINE_REPLY_INVALID");
   expect(fetcher).not.toHaveBeenCalled();
 });
@@ -178,7 +182,7 @@ test("一覧はIDを表示せず日時の右に取消ボタンを配置する", 
         time: "10/4(日) 09:00",
       },
     ],
-    nextOffset: 5,
+    offset: 5,
   });
   const body = fetcher.mock.calls[0]?.[1].body;
   if (!body) throw new Error("送信なし");
@@ -187,9 +191,14 @@ test("一覧はIDを表示せず日時の右に取消ボタンを配置する", 
     messages: [
       {
         type: "flex",
-        altText: "未送信リマインダー一覧",
+        altText: "🐱 未送信リマインダー一覧",
         contents: {
           type: "bubble",
+          header: {
+            type: "box",
+            layout: "vertical",
+            contents: [{ type: "text", text: "🐱 未送信リマインダー一覧" }],
+          },
           body: {
             type: "box",
             layout: "vertical",
@@ -234,21 +243,6 @@ test("一覧はIDを表示せず日時の右に取消ボタンを配置する", 
               },
             ],
           },
-          footer: {
-            type: "box",
-            layout: "vertical",
-            contents: [
-              {
-                type: "button",
-                height: "sm",
-                action: {
-                  type: "postback",
-                  label: "次のページ",
-                  data: "reminder:v1:page:5",
-                },
-              },
-            ],
-          },
         },
       },
     ],
@@ -256,7 +250,7 @@ test("一覧はIDを表示せず日時の右に取消ボタンを配置する", 
 });
 
 // 公式「Flex Message」「テキスト」「ポストバックアクション」: 画面にはIDを出さない。
-test("買い物Flexは5件・長いID・次ページを送り、不正な一覧は送信前に拒否する", async () => {
+test("買い物Flexは品目と長いIDを送り、不正な一覧は送信前に拒否する", async () => {
   const fetcher = vi.fn<NonNullable<Parameters<typeof createReplyClient>[0]>>(
     async () => ({ ok: true, status: 200 }),
   );
@@ -265,7 +259,7 @@ test("買い物Flexは5件・長いID・次ページを送り、不正な一覧�
   const list = {
     type: "item_list",
     items: Array.from({ length: 5 }, () => row),
-    nextOffset: 5,
+    offset: 5,
   } satisfies Parameters<typeof reply>[2];
   await reply("test-token", "test-reply", list);
   const body = fetcher.mock.calls[0]?.[1].body;
@@ -290,7 +284,6 @@ test("買い物Flexは5件・長いID・次ページを送り、不正な一覧�
               ],
             })),
           },
-          footer: { contents: [{ action: { data: "item:v1:page:5" } }] },
         },
       },
     ],
@@ -301,7 +294,6 @@ test("買い物Flexは5件・長いID・次ページを送り、不正な一覧�
   fetcher.mockClear();
   for (const items of [
     [],
-    Array.from({ length: 6 }, () => row),
     ...[
       { ...row, name: "" },
       { ...row, name: "😀".repeat(51) },
@@ -313,9 +305,70 @@ test("買い物Flexは5件・長いID・次ページを送り、不正な一覧�
     await expect(
       reply("test-token", "test-reply", { ...list, items }),
     ).rejects.toThrow("LINE_REPLY_INVALID");
-  for (const nextOffset of [-1, 1.5, Number.MAX_SAFE_INTEGER + 1])
+  for (const offset of [
+    -1,
+    1.5,
+    Number.MAX_SAFE_INTEGER,
+    Number.MAX_SAFE_INTEGER + 1,
+  ])
     await expect(
-      reply("test-token", "test-reply", { ...list, nextOffset }),
+      reply("test-token", "test-reply", { ...list, offset }),
     ).rejects.toThrow("LINE_REPLY_INVALID");
   expect(fetcher).not.toHaveBeenCalled();
 });
+
+// 公式「応答メッセージを送る」「バブル」「カルーセル」。
+test.each([
+  { count: 300, content: "テスト", overflows: false },
+  { count: 301, content: "テスト", overflows: true },
+  { count: 300, content: "\u0000".repeat(300), overflows: true },
+])(
+  "返信数とJSONサイズの上限内に一覧をまとめ、超過時のみ続きと理由を出す",
+  async ({ count, content, overflows }) => {
+    const fetcher = vi.fn<NonNullable<Parameters<typeof createReplyClient>[0]>>(
+      async () => ({ ok: true, status: 200 }),
+    );
+    const offset = 5;
+    const reminders = Array.from({ length: count }, (_, index) => ({
+      id: offset + index + 1,
+      content,
+      time: "10/4(日) 09:00",
+    }));
+    await createReplyClient(fetcher)("test-token", "test-reply", {
+      type: "reminder_list",
+      reminders,
+      offset,
+    });
+    const body = fetcher.mock.calls[0]?.[1].body;
+    if (!body) throw new Error("送信なし");
+    const { messages } = JSON.parse(body);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(messages).toHaveLength(5);
+    const bytes = (value: unknown) =>
+      new TextEncoder().encode(JSON.stringify(value)).byteLength;
+    for (const { contents } of messages) {
+      expect(contents.type).toBe("carousel");
+      expect(contents.contents.length).toBeLessThanOrEqual(12);
+      expect(bytes(contents)).toBeLessThanOrEqual(50_000);
+      for (const bubble of contents.contents)
+        expect(bytes(bubble)).toBeLessThanOrEqual(30_000);
+    }
+    const ids = Array.from(
+      body.matchAll(/"data":"reminder:v1:cancel:(\d+)"/gu),
+      (match) => Number(match[1]),
+    );
+    const shown = ids.length;
+    expect(ids).toEqual(reminders.slice(0, shown).map(({ id }) => id));
+    if (overflows) {
+      expect(shown).toBeGreaterThan(0);
+      expect(shown).toBeLessThan(count);
+      expect(body).toContain("LINEの返信上限");
+      expect(body.match(/reminder:v1:page:\d+/gu)).toEqual([
+        `reminder:v1:page:${offset + shown}`,
+      ]);
+    } else {
+      expect(shown).toBe(count);
+      expect(body).not.toContain("次のページ");
+    }
+  },
+);
