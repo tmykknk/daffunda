@@ -1,5 +1,4 @@
 import {
-  LIST_PAGE_SIZE,
   MAX_TEXT_MESSAGE_LENGTH,
   MILLISECONDS_PER_MINUTE,
   REMINDER_PREVIEW_LENGTH,
@@ -62,10 +61,9 @@ export function reminderPageReply(
   rows: readonly Readonly<{ id: number; remind_at: string; content: string }>[],
   offset: number,
 ): Reply {
-  const page = rows.slice(offset, offset + LIST_PAGE_SIZE);
+  const page = rows.slice(offset);
   if (!page.length)
     return offset ? MESSAGES.emptyReminderPage : MESSAGES.emptyReminders;
-  const next = offset + page.length;
   return {
     type: "reminder_list",
     reminders: page.map((row) => ({
@@ -73,7 +71,7 @@ export function reminderPageReply(
       time: formatTokyoTime(row.remind_at),
       content: shortenContent(row.content, REMINDER_PREVIEW_LENGTH),
     })),
-    nextOffset: next < rows.length ? next : null,
+    offset,
   };
 }
 
@@ -81,13 +79,12 @@ export function itemPageReply(
   rows: readonly Readonly<{ id: number; name: string }>[],
   offset: number,
 ): Reply {
-  const page = rows.slice(offset, offset + LIST_PAGE_SIZE);
+  const page = rows.slice(offset);
   if (!page.length)
     return offset ? MESSAGES.emptyItemPage : MESSAGES.emptyItems;
   return {
     type: "item_list",
     items: page.map(({ id, name }) => ({ id, name })),
-    nextOffset:
-      offset + page.length < rows.length ? offset + page.length : null,
+    offset,
   };
 }

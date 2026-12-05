@@ -331,11 +331,13 @@ const reply = (text: string, groupId = group) =>
 test("serviceは混在した追加結果を入力順に返し、かな別名の重複も区別する", async () => {
   await items().add(group, ["テスト品目1"], user, now);
   expect(await reply("+テスト品目2 テスト品目1 みるく ミルク")).toBe(
-    "追加したニャ: テスト品目2、みるく\nもう登録済みだニャ: テスト品目1、ミルク",
+    "😽 追加したニャ: テスト品目2、みるく\n😹 もう登録済みだニャ: テスト品目1、ミルク",
   );
-  expect(await reply("+テスト品目1")).toBe("もう登録済みだニャ: テスト品目1");
+  expect(await reply("+テスト品目1")).toBe(
+    "😹 もう登録済みだニャ: テスト品目1",
+  );
   expect(await reply("+テスト品目1", otherGroup)).toBe(
-    "追加したニャ: テスト品目1",
+    "😽 追加したニャ: テスト品目1",
   );
   expect(await items().list(group)).toHaveLength(3);
 });
@@ -343,17 +345,17 @@ test("serviceは混在した追加結果を入力順に返し、かな別名の�
 test("serviceの削除は入力表示名で結果を分け、照合別名でも1件ずつ消費する", async () => {
   await reply("+ミルク テスト品目");
   expect(await reply("-みるく ミルク 未登録")).toBe(
-    "削除したニャ: みるく\n見つからないニャ: ミルク、未登録",
+    "😽 削除したニャ: みるく\n😿 見つからないニャ: ミルク、未登録",
   );
-  expect(await reply("-未登録")).toBe("見つからないニャ: 未登録");
+  expect(await reply("-未登録")).toBe("😿 見つからないニャ: 未登録");
   expect(await reply("-テスト品目", otherGroup)).toBe(
-    "見つからないニャ: テスト品目",
+    "😿 見つからないニャ: テスト品目",
   );
-  expect(await reply("-テスト品目")).toBe("削除したニャ: テスト品目");
+  expect(await reply("-テスト品目")).toBe("😽 削除したニャ: テスト品目");
 });
 
 test("serviceの買い物一覧は追加順で表示し、空・かなコマンド・グループ分離を扱う", async () => {
-  expect(await reply("リスト")).toBe("リストは空だニャ");
+  expect(await reply("リスト")).toBe("😿 リストは空だニャ");
   await reply("+テスト品目2 テスト品目1");
   expect(await reply("りすと")).toEqual({
     type: "item_list",
@@ -361,20 +363,20 @@ test("serviceの買い物一覧は追加順で表示し、空・かなコマン�
       { id: 1, name: "テスト品目2" },
       { id: 2, name: "テスト品目1" },
     ],
-    nextOffset: null,
+    offset: 0,
   });
-  expect(await reply("リスト", otherGroup)).toBe("リストは空だニャ");
+  expect(await reply("リスト", otherGroup)).toBe("😿 リストは空だニャ");
 });
 
 test("serviceの登録・一覧・取消はJST日時と自グループのIDを使う", async () => {
-  expect(await reply("リマインド")).toBe("未送信のリマインダーはないニャ");
+  expect(await reply("リマインド")).toBe("😿 未送信のリマインダーはないニャ");
   expect(await reply("/テスト 明日15時")).toBe(
-    "登録したニャ: テスト → 10/4(日) 15:00\n取消は「リマインド」の一覧からできるニャ",
+    "😽 登録したニャ: テスト → 10/4(日) 15:00\n取消は「リマインド」の一覧からできるニャ",
   );
   expect(await reply("リマインド")).toEqual({
     type: "reminder_list",
     reminders: [{ id: 1, content: "テスト", time: "10/4(日) 15:00" }],
-    nextOffset: null,
+    offset: 0,
   });
   expect(await reply("リマインド削除 1", otherGroup)).toBeNull();
   expect(await reply("リマインド削除 1")).toBeNull();
@@ -387,7 +389,7 @@ test("serviceは長い登録の内容を保持して確認文だけ短縮する"
   if (typeof response !== "string")
     throw new Error("テキスト返信ではありません");
   expect(response.length).toBeLessThanOrEqual(5000);
-  expect(response).toMatch(/^登録したニャ: 😀/u);
+  expect(response).toMatch(/^😽 登録したニャ: 😀/u);
   expect(response).toContain(
     "… → 10/4(日) 15:00\n取消は「リマインド」の一覧からできるニャ",
   );
@@ -397,7 +399,7 @@ test("serviceは長い登録の内容を保持して確認文だけ短縮する"
     reminders: [
       { id: 1, content: `${"😀".repeat(149)}…`, time: "10/4(日) 15:00" },
     ],
-    nextOffset: null,
+    offset: 0,
   });
 });
 
@@ -408,11 +410,11 @@ test("serviceは既存の同名複数行を入力件数分だけ削除する", a
   )
     .bind(group, "みるく", "ミルク", now.toISOString())
     .run();
-  expect(await reply("-みるく ミルク")).toBe("削除したニャ: みるく、ミルク");
+  expect(await reply("-みるく ミルク")).toBe("😽 削除したニャ: みるく、ミルク");
   expect(await items().list(group)).toEqual([]);
 });
 
-test("serviceの長い買い物一覧は5件にページ分けし、DBの品目を保持する", async () => {
+test("serviceの長い買い物一覧を一度に返し、DBの品目を保持する", async () => {
   const names = Array.from(
     { length: 100 },
     (_, index) => `${index}${"😀".repeat(40)}`,
@@ -420,8 +422,8 @@ test("serviceの長い買い物一覧は5件にページ分けし、DBの品目�
   const rows = await items().add(group, names, null, now);
   expect(await reply("リスト")).toEqual({
     type: "item_list",
-    items: rows.slice(0, 5).map(({ id, name }) => ({ id, name })),
-    nextOffset: 5,
+    items: rows.map(({ id, name }) => ({ id, name })),
+    offset: 0,
   });
   expect(await items().list(group)).toHaveLength(100);
 });
@@ -436,7 +438,7 @@ test("serviceのリマインダー一覧は期限順で他グループを表示�
       { id: 2, content: "先のテスト", time: "10/4(日) 09:00" },
       { id: 1, content: "後のテスト", time: "10/5(月) 09:00" },
     ],
-    nextOffset: null,
+    offset: 0,
   });
 });
 
@@ -548,7 +550,7 @@ test("許可groupのテキストは保存し、同時再送でも登録と返信
   expect(lineReply).toHaveBeenCalledExactlyOnceWith(
     "test-access-token",
     "test-reply-token",
-    "登録したニャ: テスト → 10/4(日) 15:00\n取消は「リマインド」の一覧からできるニャ",
+    "😽 登録したニャ: テスト → 10/4(日) 15:00\n取消は「リマインド」の一覧からできるニャ",
   );
 });
 test("イベント記録後の業務SQL失敗は全体を戻し、再送で欠落なく処理できる", async () => {
@@ -1237,14 +1239,14 @@ test("登録確認はテキストで、一覧と取消対象は同じ内部IDを
   expect(lineReply.mock.calls[1]?.[2]).toEqual({
     type: "reminder_list",
     reminders: [{ id: row.id, content: row.content, time: "10/4(日) 09:00" }],
-    nextOffset: null,
+    offset: 0,
   });
   expect(
     (await postEvents([buttonEvent(`reminder:v1:cancel:${row.id}`)])).status,
   ).toBe(200);
   expect(await reminders().listUnsent(group)).toEqual([]);
   expect(lineReply.mock.calls[2]?.[2]).toBe(
-    "取り消したニャ: ボタンテスト → 10/4(日) 09:00",
+    "😽 取り消したニャ: ボタンテスト → 10/4(日) 09:00",
   );
 });
 
@@ -1257,7 +1259,7 @@ test("古い取消ボタンは新予定を取消せず、取消済み・送信�
     buttonEvent(`reminder:v1:cancel:${old.id}`, "test-old-button"),
   ]);
   expect(lineReply.mock.calls[0]?.[2]).toBe(
-    "もう取消済みだニャ: テスト → 10/3(土) 12:00",
+    "😹 もう取消済みだニャ: テスト → 10/3(土) 12:00",
   );
   expect(await reminders().listUnsent(group)).toHaveLength(1);
   const [claimed] = await reminders().claimDue(now, group);
@@ -1267,7 +1269,7 @@ test("古い取消ボタンは新予定を取消せず、取消済み・送信�
     buttonEvent(`reminder:v1:cancel:${current.id}`, "test-sent-button"),
   ]);
   expect(lineReply.mock.calls[1]?.[2]).toBe(
-    "もう送信済みだニャ: テスト → 10/3(土) 12:00",
+    "😹 もう送信済みだニャ: テスト → 10/3(土) 12:00",
   );
 });
 
@@ -1285,7 +1287,7 @@ test("ボタン操作も許可グループ・対象所属を検証し、他所�
     buttonEvent(`reminder:v1:cancel:${row.id}`, "test-wrong-owner"),
   ]);
   expect(lineReply.mock.calls[0]?.[2]).toBe(
-    "そのリマインダーは見つからないニャ",
+    "😿 そのリマインダーは見つからないニャ",
   );
   expect(await reminders().listUnsent(otherGroup)).toHaveLength(1);
 });
@@ -1308,23 +1310,19 @@ test("取消ボタンの同時再送はイベントと取消を原子的に1回�
   expect(await reminders().listUnsent(group)).toEqual([]);
 });
 
-test("一覧はページ分けして全予定へ取消ボタンを付け、一覧番号を振り直さない", async () => {
+test("一覧は全予定を一度に返し、以前のページ送りも同じ内部IDを維持する", async () => {
   for (let i = 0; i < 11; i++)
-    await register(`ページテスト${i}`, new Date(now.getTime() + i * 60_000));
-  await postEvents([textEvent("リマインド", "test-first-page")]);
+    await register(`一覧テスト${i}`, new Date(now.getTime() + i * 60_000));
+  await postEvents([textEvent("リマインド", "test-full-list")]);
+  expect(lineReply).toHaveBeenCalledTimes(1);
   expect(lineReply.mock.calls[0]?.[2]).toMatchObject({
-    nextOffset: 5,
-    reminders: [1, 2, 3, 4, 5].map((id) => ({ id })),
+    offset: 0,
+    reminders: Array.from({ length: 11 }, (_, index) => ({ id: index + 1 })),
   });
-  await postEvents([buttonEvent("reminder:v1:page:5", "test-next-page")]);
+  await postEvents([buttonEvent("reminder:v1:page:5", "test-old-page")]);
   expect(lineReply.mock.calls[1]?.[2]).toMatchObject({
-    nextOffset: 10,
-    reminders: [6, 7, 8, 9, 10].map((id) => ({ id })),
-  });
-  await postEvents([buttonEvent("reminder:v1:page:10", "test-last-page")]);
-  expect(lineReply.mock.calls[2]?.[2]).toMatchObject({
-    nextOffset: null,
-    reminders: [{ id: 11 }],
+    offset: 5,
+    reminders: [6, 7, 8, 9, 10, 11].map((id) => ({ id })),
   });
 });
 
@@ -1376,21 +1374,23 @@ test("取消ボタンはfailed・sendingも取り消し、旧Cron完了で上書
   ]);
   expect(await reminders().listUnsent(group)).toEqual([]);
   expect(lineReply.mock.calls.map((call) => call[2])).toEqual([
-    "取り消したニャ: テスト → 10/3(土) 12:00",
-    "取り消したニャ: テスト → 10/3(土) 12:00",
+    "😽 取り消したニャ: テスト → 10/3(土) 12:00",
+    "😽 取り消したニャ: テスト → 10/3(土) 12:00",
   ]);
 });
 
 test("ボタン一覧の長文・空ページ・空一覧でも上限と対象IDを維持する", async () => {
   await postEvents([textEvent("リマインド", "test-empty-buttons")]);
-  expect(lineReply.mock.calls[0]?.[2]).toBe("未送信のリマインダーはないニャ");
+  expect(lineReply.mock.calls[0]?.[2]).toBe(
+    "😿 未送信のリマインダーはないニャ",
+  );
   for (let i = 0; i < 10; i++) await register("😀".repeat(3000));
   await postEvents([textEvent("リマインド", "test-long-buttons")]);
   const list = lineReply.mock.calls[1]?.[2];
   if (!list || typeof list === "string" || list.type !== "reminder_list")
     throw new Error("一覧なし");
-  expect(list.reminders).toHaveLength(5);
-  expect(list.nextOffset).toBe(5);
+  expect(list.reminders).toHaveLength(10);
+  expect(list.offset).toBe(0);
   for (const row of list.reminders) {
     expect(row.content.length).toBeLessThanOrEqual(300);
     expect(row.content).toMatch(/^(😀)+…$/u);
@@ -1400,7 +1400,7 @@ test("ボタン一覧の長文・空ページ・空一覧でも上限と対象ID
     buttonEvent("reminder:v1:page:9007199254740991", "test-empty-page"),
   ]);
   expect(lineReply.mock.calls[2]?.[2]).toBe(
-    "このページに予定はないニャ。「リマインド」で一覧を更新してニャ",
+    "😿 このページに予定はないニャ。「リマインド」で一覧を更新してニャ",
   );
 });
 
@@ -1414,7 +1414,7 @@ test("長い内部IDもボタンへそのまま保持し、手入力なしで取
   expect(lineReply.mock.calls[0]?.[2]).toMatchObject({
     type: "reminder_list",
     reminders: [{ id }],
-    nextOffset: null,
+    offset: 0,
   });
   await postEvents([
     buttonEvent(`reminder:v1:cancel:${id}`, "test-long-id-cancel"),
@@ -1473,15 +1473,15 @@ test("異なるイベントの二重タップは取消成功と取消済みを�
   ]);
   expect(lineReply.mock.calls.map((call) => call[2]).sort()).toEqual(
     [
-      "取り消したニャ: テスト → 10/3(土) 12:00",
-      "もう取消済みだニャ: テスト → 10/3(土) 12:00",
+      "😽 取り消したニャ: テスト → 10/3(土) 12:00",
+      "😹 もう取消済みだニャ: テスト → 10/3(土) 12:00",
     ].sort(),
   );
   expect(await reminders().listUnsent(group)).toEqual([]);
 });
 
 test.each([0, 1, 5, 6, 11])(
-  "I2一覧は日時順の構造化5件ページを返す: %i件",
+  "I2一覧は全予定を日時順に返す: %i件",
   async (count) => {
     for (let index = count - 1; index >= 0; index--)
       await register(
@@ -1490,7 +1490,7 @@ test.each([0, 1, 5, 6, 11])(
       );
     await postEvents([textEvent("リマインド", "test-i2-list")]);
     const rows = await reminders().listUnsent(group);
-    const expected = rows.slice(0, 5).map((row) => ({
+    const expected = rows.map((row) => ({
       id: row.id,
       content: row.content,
       time: `10/3(土) 12:${String(count - row.id).padStart(2, "0")}`,
@@ -1502,9 +1502,9 @@ test.each([0, 1, 5, 6, 11])(
         ? {
             type: "reminder_list",
             reminders: expected,
-            nextOffset: count > 5 ? 5 : null,
+            offset: 0,
           }
-        : "未送信のリマインダーはないニャ",
+        : "😿 未送信のリマインダーはないニャ",
     );
   },
 );
@@ -1514,14 +1514,14 @@ test("I2登録と取消は結果テキストだけで、一覧は自動再送し
   expect(lineReply).toHaveBeenCalledExactlyOnceWith(
     "test-access-token",
     "test-reply-token",
-    "登録したニャ: UIテスト → 10/4(日) 09:00\n取消は「リマインド」の一覧からできるニャ",
+    "😽 登録したニャ: UIテスト → 10/4(日) 09:00\n取消は「リマインド」の一覧からできるニャ",
   );
   lineReply.mockClear();
   await postEvents([buttonEvent("reminder:v1:cancel:1", "test-i2-cancel")]);
   expect(lineReply).toHaveBeenCalledExactlyOnceWith(
     "test-access-token",
     "test-reply-token",
-    "取り消したニャ: UIテスト → 10/4(日) 09:00",
+    "😽 取り消したニャ: UIテスト → 10/4(日) 09:00",
   );
 });
 
@@ -1541,38 +1541,42 @@ test("I2はWebhookからReplyの単一Flexまで内容・日時・対象IDを維
   ).toBe(200);
   const body = fetcher.mock.calls[0]?.[1].body;
   if (!body) throw new Error("送信なし");
-  const rows = (await reminders().listUnsent(group)).slice(0, 5);
+  const rows = await reminders().listUnsent(group);
+  const expected = rows.map((row, index) => ({
+    contents: [
+      { type: "text", text: row.content, wrap: true, maxLines: 2 },
+      {
+        type: "box",
+        layout: "horizontal",
+        contents: [
+          { type: "text", text: `10/3(土) 12:0${index + 1}` },
+          {
+            type: "button",
+            action: {
+              label: "取消",
+              data: `reminder:v1:cancel:${row.id}`,
+            },
+          },
+        ],
+      },
+    ],
+  }));
   expect(JSON.parse(body)).toMatchObject({
     messages: [
       {
         type: "flex",
+        altText: "🐱 未送信リマインダー一覧",
         contents: {
-          body: {
-            contents: rows.map((row, index) => ({
-              contents: [
-                { type: "text", text: row.content, wrap: true, maxLines: 2 },
-                {
-                  type: "box",
-                  layout: "horizontal",
-                  contents: [
-                    { type: "text", text: `10/3(土) 12:0${index + 1}` },
-                    {
-                      type: "button",
-                      action: {
-                        label: "取消",
-                        data: `reminder:v1:cancel:${row.id}`,
-                      },
-                    },
-                  ],
-                },
-              ],
-            })),
-          },
-          footer: { contents: [{ action: { data: "reminder:v1:page:5" } }] },
+          type: "carousel",
+          contents: [
+            { type: "bubble", body: { contents: expected.slice(0, 5) } },
+            { type: "bubble", body: { contents: expected.slice(5) } },
+          ],
         },
       },
     ],
   });
+  expect(body).not.toContain("footer");
   expect(fetcher).toHaveBeenCalledTimes(1);
 });
 
@@ -1598,7 +1602,7 @@ test("取消結果は長い内容と利用者の#番号を保持しつつ表示�
   if (typeof response !== "string")
     throw new Error("テキスト返信ではありません");
   expect(response.length).toBeLessThanOrEqual(5000);
-  expect(response).toMatch(/^取り消したニャ: #123 😀/u);
+  expect(response).toMatch(/^😽 取り消したニャ: #123 😀/u);
   expect(response).toContain("… → 10/3(土) 12:00");
   expect(response).not.toContain("\uFFFD");
   expect(

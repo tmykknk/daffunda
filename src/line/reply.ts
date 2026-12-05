@@ -1,6 +1,6 @@
 import { LINE_ENDPOINTS, MAX_TEXT_MESSAGE_LENGTH } from "../constants";
 import type { Reply } from "../domain/reply";
-import { listMessage } from "./list-message";
+import { listMessages } from "./list-message";
 
 type Fetcher = (
   url: string,
@@ -10,7 +10,7 @@ type Fetcher = (
     body: string;
   }>,
 ) => Promise<Readonly<{ ok: boolean; status: number }>>;
-// 公式「応答メッセージを送る」: tokenは1回、受信後速やかに使う。返信は1メッセージ。
+// 公式「応答メッセージを送る」: tokenは1回、受信後速やかに使う。
 export function createReplyClient(fetcher: Fetcher = fetch) {
   return async (
     token: string,
@@ -24,17 +24,17 @@ export function createReplyClient(fetcher: Fetcher = fetch) {
       (typeof reply === "string" && reply.length > MAX_TEXT_MESSAGE_LENGTH)
     )
       throw new Error("LINE_REPLY_INVALID");
-    const message =
+    const messages =
       typeof reply === "string"
-        ? { type: "text", text: reply }
-        : listMessage(reply);
+        ? [{ type: "text", text: reply }]
+        : listMessages(reply);
     const response = await fetcher(LINE_ENDPOINTS.reply, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${token}`,
       },
-      body: JSON.stringify({ replyToken, messages: [message] }),
+      body: JSON.stringify({ replyToken, messages }),
     });
     if (!response.ok) throw new Error(`LINE_REPLY_FAILED:${response.status}`);
   };
